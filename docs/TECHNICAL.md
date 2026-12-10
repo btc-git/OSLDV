@@ -44,8 +44,12 @@
 
 GeoLibre provides record-set and individual-event controls, **From/Through**
 date/time filtering including both endpoints, timeline playback, labels, and
-event details. Records open hidden by default; enable individual events or use
-**Show All**. Use **Focus Set** or **Zoom to Event** to jump to the event area.
+event details. Record-set folders start collapsed; click a folder name to
+expand it without changing map visibility. Records open hidden by default;
+enable individual events or use **Show All**. For a month-long overview,
+choose **1 day/s** (86,400×) under **Speed**. Use a slower speed or the event
+step buttons to inspect brief events. Use **Focus Set** or **Zoom to Event**
+to jump to the event area.
 Reference cell sites and markers remain static during timeline playback and
 date filtering.
 

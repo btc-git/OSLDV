@@ -31,6 +31,17 @@ our pinned portable bundle. To suppress startup prompts, use GeoLibre
 [bundled viewer update guidance](../GeoLibre-Viewer/README.md#update-prompts) for
 accessing Settings in simplified mode and the shared-settings/security caveats.
 
+### Saving When Closing the Viewer
+
+The close prompt is about the **GeoLibre project**, not the original records or
+the KML, GeoJSON, and TXT files OSLDV already wrote. GeoLibre can treat even a
+manual pan or zoom as an unsaved change because the project stores the map view.
+If you were only reviewing the map, choose **Discard** to leave the previously
+saved files as they were. Save the project if you want to reopen a particular
+view or a combination of layers you loaded together. When starting from
+**Open Viewer**, save a separate project for anything you want to keep: OSLDV
+recreates its blank starter project the next time you use that action.
+
 ### Generated Project Provenance
 
 Newly generated `.geolibre` projects use `"generatedBy": "OSLDV"` in both

@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+## [2.0.3] - 2026-12-10
+
+### Changed
+- GeoLibre timeline playback now offers 900x, 3,600x, 21,600x, and 86,400x speed presets, up to one recorded day per second for month-long datasets.
+- Event folders, including reference sites and markers, start collapsed without changing map visibility.
+
+### Documentation
+- Clarified when to save or discard GeoLibre project changes on closing. Update-check and save-prompt behavior is unchanged.
+
 ## [2.0.2] - 2026-11-15
 
 ### Changed

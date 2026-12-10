@@ -45,7 +45,7 @@ from dialogs import DisclaimerDialog
 from file_dialog_paths import default_open_directory
 from main_window import MainWindow
 from import_wizard import ImportWizardDialog, SourceFileLoadWorker
-from version import APP_NAME, APP_USER_MODEL_ID
+from version import APP_NAME, APP_USER_MODEL_ID, APP_VERSION
 
 
 class GeoLibreProjectTests(unittest.TestCase):
@@ -568,7 +568,7 @@ class GenerationActionTests(unittest.TestCase):
             "does not replace professional forensic analysis",
             "developed with AI assistance",
             "program itself does not use AI",
-            "Version 2.0.2",
+            f"Version {APP_VERSION}",
             "Use the tabs in this window",
             "Found a bug, have a feature request, or need help using the app?",
             'href="https://github.com/btc-git/OSLDV/issues"',

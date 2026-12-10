@@ -1,7 +1,7 @@
 {
   "id": "osloc-dat-viz-viewer",
   "name": "OSLDV Viewer",
-  "version": "0.0.47",
+  "version": "0.0.48",
   "entry": "dist/index.js",
   "style": "dist/style.css",
   "description": "OSLDV viewer with direct GeoJSON loading, date/time filtering, timeline playback, synchronized labels, and focused navigation",

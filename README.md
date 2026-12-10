@@ -90,5 +90,5 @@ This program is distributed in the hope that it will be useful, but WITHOUT ANY 
 
 ---
 Copyright (c) 2025-2026 CrimLawTech LLC
-**Version 2.0.2**
+**Version 2.0.3**
 _Open Source Location Data Visualization Tool_

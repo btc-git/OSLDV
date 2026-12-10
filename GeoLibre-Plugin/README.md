@@ -15,9 +15,17 @@ Static marker record sets are also independently toggleable at the record-set
 and individual-event levels. Each marker uses its exported color, keeps its
 label visible whenever enabled, remains visible during timeline playback, and
 shows its label and coordinates in event details.
-Loaded events start hidden. Enable individual events or use **Show All** for
+Record-set folders start collapsed. Click a folder name to list its events;
+opening or closing it does not change the map. Loaded events start hidden.
+Enable individual events or use **Show All** for
 the record set, check the active **From/Through** filter, and use **Focus Set**
 to frame the records. Reference cell sites and markers have separate controls.
+
+Timeline **Speed** defaults to 60×. For long records, choose 15 minutes,
+1 hour, 6 hours, or 1 day of recorded time per second. At 1 day/s a 30-day
+span plays in 30 seconds. Short events can pass between frames at high speeds;
+use **Event ▶** to step to the next start time for a closer look.
+
 The panel's **About & licenses** section identifies the GPL-licensed plugin and
 the bundled GeoLibre 3.7.0 viewer under its MIT License.
 

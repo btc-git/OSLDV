@@ -344,6 +344,8 @@ function makeDocumentMock(stats) {
         append(...items) {
             for (const item of items) this.appendChild(item);
         }
+        set innerHTML(html) { this.html = html; this.children = []; }
+        get innerHTML() { return this.html; }
         setAttribute() { }
         addEventListener(type, listener) {
             stats.domListeners++;
@@ -526,7 +528,7 @@ function buildRuntime(diag, scenario) {
     diag.state.events = [];
     diag.state.eventKeysKnownLastScan = new Set();
     diag.state.enabledEventKeys = new Set();
-    diag.state.collapsedDatasets = new Set();
+    diag.state.expandedDatasets = new Set();
     diag.state.mode = "overview";
     diag.state.currentMs = null;
     diag.state.playing = false;
@@ -1451,6 +1453,56 @@ function runGeojsonFocusCheck(diag) {
     };
 }
 
+function runViewerControlsCheck(diag) {
+    const features = ["location", "reference_site", "marker"].map(type => ({
+        type: "Feature",
+        geometry: { type: "Point", coordinates: [0, 0] },
+        properties: {
+            osloc_dataset_id: type, osloc_event_id: "one", osloc_event_type: type,
+            ...(type === "location" ? {
+                osloc_start_time: "2024-01-01T00:00:00Z",
+                osloc_end_time: "2024-01-31T00:00:00Z",
+            } : {}),
+        },
+    }));
+    const { map } = buildRuntime(diag, makeEventLayerScenario(features));
+    const panel = document.createElement("div");
+    const mapContainer = document.createElement("div");
+    diag.state.container = panel;
+    map.getContainer = () => mapContainer;
+    globalThis.getComputedStyle = () => ({ position: "relative" });
+    diag.scanAll("viewer-controls");
+
+    const elements = node => [node, ...node.children.flatMap(elements)];
+    const folderButtons = () => elements(panel).filter(el => el.className === "osloc-v028__dataset-title");
+    const rows = () => elements(panel).filter(el => el.className === "osloc-v028__event");
+    assert(folderButtons().length === 3 && !rows().length, "All three record sets must start folded");
+    folderButtons()[0].dispatchEvent({ type: "click" });
+    assert(rows().length === 1, "Opening one folder should show only its event");
+    const showAll = elements(panel).find(el => el.textContent === "Show All");
+    showAll.dispatchEvent({ type: "click" });
+    assert(rows().length === 1, "A visibility change must preserve the open folder");
+    folderButtons()[0].dispatchEvent({ type: "click" });
+    assert(!rows().length && diag.state.events.every(diag.shouldShow), "Folding must not hide map events");
+
+    const controls = elements(mapContainer);
+    const speed = controls.find(el => el.tagName === "select");
+    const fastest = speed.children.find(el => el.value === "86400");
+    assert(fastest, "The speed picker should offer one recorded day per second");
+    speed.value = fastest.value;
+    speed.dispatchEvent({ type: "change" });
+    let frame;
+    globalThis.requestAnimationFrame = cb => { frame = cb; return 1; };
+    controls.find(el => el.dataset.role === "timeline-play").dispatchEvent({ type: "click" });
+    frame(0);
+    frame(1000);
+    assert(diag.state.currentMs === Date.parse("2024-01-02T00:00:00Z"), "One second must advance one day");
+    frame(30000);
+    assert(!diag.state.playing && diag.state.currentMs === Date.parse("2024-01-31T00:00:00Z"),
+        "Playback must stop at the end of 30 days after 30 seconds");
+    return { foldedDatasets: 3, monthPlaybackSeconds: 30 };
+}
+
 function runDescriptionParityCheck(diag) {
     const sector = {
         properties: { osloc_component_type: "tower_sector", description: "Sector details" },
@@ -1711,6 +1763,7 @@ async function main() {
         descriptionParity,
         presentationFormatting,
         dateRangeFilter,
+        viewerControls: runViewerControlsCheck(diag),
     };
 
     console.log(JSON.stringify(result, null, 2));

@@ -4,7 +4,7 @@
  */
 
 const PLUGIN_ID = "osloc-dat-viz-viewer";
-const PLUGIN_VERSION = "0.0.47";
+const PLUGIN_VERSION = "0.0.48";
 const PANEL_ID = "osloc-dat-viz-panel";
 const DETAILS_ID = "osloc-dat-viz-details";
 const LABEL_SOURCE_ID = "osloc-dat-viz-time-labels-source";
@@ -65,7 +65,7 @@ const state = {
   eventKeysKnownLastScan: new Set(),
   enabledEventKeys: new Set(),
 
-  collapsedDatasets: new Set(),
+  expandedDatasets: new Set(),
 
   mode: "overview", // overview | timeline
   currentMs: null,
@@ -2124,6 +2124,9 @@ function scanAll(reason = "scan") {
 
   state.events = events;
   state.datasets = [...datasetsById.values()].sort((a, b) => a.name.localeCompare(b.name));
+  for (const id of state.expandedDatasets) {
+    if (!datasetsById.has(id)) state.expandedDatasets.delete(id);
+  }
   state.eventByKey = new Map(events.map(event => [event.key, event]));
   updateAutomaticDateFilterBounds();
 
@@ -3516,10 +3519,13 @@ function renderTimelineOverlay() {
   speedLabel.textContent = "Speed ";
 
   const speed = document.createElement("select");
-  for (const value of [1, 5, 10, 30, 60, 120, 300]) {
+  for (const [value, pace] of [
+    [1], [5], [10], [30], [60], [120], [300],
+    [900, "15 min/s"], [3600, "1 hr/s"], [21600, "6 hr/s"], [86400, "1 day/s"],
+  ]) {
     const option = document.createElement("option");
     option.value = String(value);
-    option.textContent = `${value}×`;
+    option.textContent = `${value.toLocaleString()}×${pace ? ` (${pace})` : ""}`;
     option.selected = value === state.speed;
     speed.appendChild(option);
   }
@@ -4165,17 +4171,18 @@ function renderPanel() {
     titleButton.type = "button";
     titleButton.className = "osloc-v028__dataset-title";
 
-    const collapsed = state.collapsedDatasets.has(dataset.id);
+    const expanded = state.expandedDatasets.has(dataset.id);
+    titleButton.setAttribute("aria-expanded", String(expanded));
 
     titleButton.addEventListener("click", () => {
-      if (collapsed) state.collapsedDatasets.delete(dataset.id);
-      else state.collapsedDatasets.add(dataset.id);
+      if (expanded) state.expandedDatasets.delete(dataset.id);
+      else state.expandedDatasets.add(dataset.id);
 
       renderPanelSafe();
     });
 
     const title = document.createElement("strong");
-    title.textContent = `${collapsed ? "▶" : "▼"} ${dataset.name}`;
+    title.textContent = `${expanded ? "▼" : "▶"} ${dataset.name}`;
 
     const meta = document.createElement("span");
     meta.textContent = dateFilterActive()
@@ -4193,7 +4200,7 @@ function renderPanel() {
     dh.append(dsCheck, titleButton, zoom);
     section.appendChild(dh);
 
-    if (!collapsed) {
+    if (expanded) {
       const temporal = matchingEvents.filter(isTemporalEvent);
       const statics = matchingEvents.filter(e => !isTemporalEvent(e));
       const mixed = temporal.length > 0 && statics.length > 0;
@@ -4509,6 +4516,7 @@ export const plugin = {
     unregisterMenu = null;
     unregisterPanel = null;
 
+    state.expandedDatasets.clear();
     state.container = null;
     state.app = null;
   }
