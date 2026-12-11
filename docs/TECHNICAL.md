@@ -136,7 +136,7 @@ The application supports many common date and time formats, including:
 - US (4-digit year): `01/15/2025 2:30 PM`, `01/15/2025 2:30`, `08/01/2015 22:14:13`
 - US (2-digit year): `07/30/24 13:00:20` (auto-converts: 00–30 → 2000–2030, 31–99 → 1931–1999)
 - European: `15.01.2025 14:30:00`, `15.01.2025 14:30`
-- Time-only: `14:30:00`, `2:30 PM` (uses today's date)
+- A time without a date, such as `14:30:00` or `2:30 PM`, is not assigned a date. The location is kept without a date/time
 
 **Other Date and Time Options:**
 - **Excel dates:** The app can read dates and times that Excel stores as numbers, such as `45696.7637037037`
@@ -145,7 +145,7 @@ The application supports many common date and time formats, including:
 - Fixed offsets are shown with familiar North American abbreviations where useful; the numeric UTC offset is authoritative because abbreviations can be ambiguous
 - Slash or dash dates use the selected Month-Day-Year or Day-Month-Year order; year-first dates use Year-Month-Day unless Year-Day-Month is selected. Review the wizard's suggested date order before import
 - Named timezones apply historical daylight-saving rules. When a local time happens twice or is skipped during a clock change, usable location information is kept without a date/time in both KML and GeoJSON. The app reports source-row numbers rather than guessing a time; an explicit UTC offset can resolve the uncertainty
-- **Parts of a second:** For dates and times written as text, digits after the seconds are ignored. For example, `14:30:00.123` is treated as `14:30:00`. Time-only entries use today's date; verify that this matches the source records before use
+- **Parts of a second:** For dates and times written as text, digits after the seconds are ignored. For example, `2025-01-15 14:30:00.123` is treated as `2025-01-15 14:30:00`
 
 **Missing-data outcomes:**
 - Missing antenna direction (azimuth) uses a 360-degree visualization.
@@ -158,7 +158,7 @@ The application supports many common date and time formats, including:
 
 Warnings and the TXT log summarize these defaults and omissions, which must be independently verified. Exported records remain initially hidden until enabled in the viewer.
 
-**Missing or unreadable dates and times:** All record types retain usable location information when the date/time is missing, unreadable, or uncertain. These records are labeled `date/time unavailable` and have no timeline time. Warnings and the TXT log count records exported without timeline metadata, including a separate count for daylight-saving conflicts. Timestamp mapping is optional when no import date/time filter is enabled; for separate columns, map both Date and Time or leave both unmapped. An active import date/time range requires timestamp mapping and excludes records with unresolved times because the app cannot confirm that they fall within the selected range. Invalid coordinates are still skipped.
+**Missing or unreadable dates and times:** All record types retain usable location information when the date/time is missing, unreadable, uncertain, or has a time without a date. These records are labeled `date/time unavailable` and have no timeline time. Warnings and the TXT log count records exported without timeline metadata, including a separate count for daylight-saving conflicts. Timestamp mapping is optional when no import date/time filter is enabled; for separate columns, map both Date and Time or leave both unmapped. An active import date/time range requires timestamp mapping and excludes records with unresolved times because the app cannot confirm that they fall within the selected range. Invalid coordinates are still skipped.
 
 ## Sample Data Templates
 

@@ -7,7 +7,7 @@ import json
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
-from datetime import datetime, timezone
+from datetime import datetime, time, timezone
 from pathlib import Path
 
 import pandas as pd
@@ -460,6 +460,69 @@ class GeoJSONParityTests(unittest.TestCase):
                         metadata = parse_kml_extended_data(placemark)
                         if int(metadata['osloc_event_id'].split('_')[1]) <= 8:
                             self.assertIsNone(placemark.find('kml:TimeSpan', KML_NAMESPACE))
+
+    def test_times_without_dates_are_not_assigned_a_date(self):
+        cases = (
+            ('Tower/Sector', 'generate_cell_tower', {'Azimuth': 240}),
+            ('Distance from Tower', 'generate_distance_from_tower',
+             {'Azimuth': 240, 'Distance': 2.0}),
+            ('Location Point', 'generate_gps', {'Accuracy': 100}),
+        )
+        timestamp_fields = (
+            {'Timestamp': '14:30:00'},
+            {'Timestamp': '2:30 PM'},
+            {'Timestamp': '14:30-05:00'},
+            {'Timestamp': time(14, 30)},
+            {'Date': None, 'Time': '14:30'},
+            {'Date': '2024-06-01', 'Time': '14:30'},
+        )
+        for data_type, method_prefix, fields in cases:
+            with self.subTest(data_type=data_type):
+                records = pd.DataFrame([
+                    {'Latitude': 43.15, 'Longitude': -77.61, **fields, **timestamp}
+                    for timestamp in timestamp_fields
+                ])
+                generator = KMLGenerator('', data_type, generator_settings())
+                messages = []
+                generator.status_message.connect(messages.append)
+
+                kml_text = getattr(generator, method_prefix + '_kml')(records)
+                geojson_text = getattr(generator, method_prefix + '_geojson')(records)
+
+                self.assertEqual(
+                    kml_primitive_counts_by_event(kml_text),
+                    geojson_primitive_counts_by_event(geojson_text),
+                )
+                self.assertEqual(6, generator.audit_summary['generated_rows'])
+                self.assertEqual(
+                    5, generator.audit_summary['generated_without_timeline']
+                )
+                self.assertTrue(any(
+                    'exported without timeline metadata' in message
+                    and 'source rows: 2, 3, 4, 5, 6)' in message
+                    for message in messages
+                ))
+                self.assertEqual(
+                    {'2024-06-01T14:30:00Z'},
+                    {
+                        span.findtext('kml:begin', namespaces=KML_NAMESPACE)
+                        for span in ET.fromstring(kml_text).findall(
+                            './/kml:TimeSpan', KML_NAMESPACE
+                        )
+                    },
+                )
+                for feature in json.loads(geojson_text)['features']:
+                    properties = feature['properties']
+                    if properties['osloc_event_id'] == 'event_000006':
+                        self.assertEqual(
+                            '2024-06-01T14:30:00Z', properties['osloc_start_time']
+                        )
+                        continue
+                    self.assertNotIn('osloc_start_time', properties)
+                    if 'osloc_event_label' in properties:
+                        self.assertIn(
+                            'date/time unavailable', properties['osloc_event_label']
+                        )
 
     def test_markers_are_exported_for_every_primary_record_type(self):
         marker = {

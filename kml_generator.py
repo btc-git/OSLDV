@@ -1722,9 +1722,7 @@ class KMLGenerator(QThread):
             r'(\d{1,2})\.(\d{1,2})\.(\d{4})[T\s](\d{1,2}):(\d{1,2}):(\d{1,2})',
             r'(\d{1,2})\.(\d{1,2})\.(\d{4})[T\s](\d{1,2}):(\d{1,2})',
             r'(\d{1,2})\.(\d{1,2})\.(\d{4})',
-            # Time-only patterns (use today's date)
-            r'(\d{1,2}):(\d{1,2}):(\d{1,2})\s*([APap][Mm])?',
-            r'(\d{1,2}):(\d{1,2})\s*([APap][Mm])?',
+            # Time-only values are unmatched so no date is supplied.
         ]
         
         for pattern in patterns:
@@ -1733,99 +1731,64 @@ class KMLGenerator(QThread):
                 groups = match.groups()
                 
                 try:
-                    # Check if this is a time-only pattern
-                    if ':' in timestamp_str_clean and not any(char in timestamp_str_clean for char in ['/', '-', '.']):
-                        # Time-only format - use today's date
-                        hour = int(groups[0])
-                        minute = int(groups[1])
-                        second = int(groups[2]) if len(groups) > 2 and groups[2] else 0
-                        
-                        # Handle AM/PM
-                        is_time_only = True
-                        if meridiem:
-                            if meridiem == 'pm' and hour != 12:
-                                hour += 12
-                            elif meridiem == 'am' and hour == 12:
-                                hour = 0
-                        
-                        # Use today's date for time-only entries
-                        today = datetime.now()
-                        dt = datetime(today.year, today.month, today.day, hour, minute, second)
-                        is_time_only = True
-                        
+                    first_value = int(groups[0])
+                    second_value = int(groups[1])
+                    third_value = int(groups[2])
+                    first_token = re.match(r'\s*(\d+)', timestamp_str_clean)
+                    year_first = bool(
+                        first_token and len(first_token.group(1)) == 4
+                    )
+
+                    if year_first:
+                        if source_date_order == 'YDM':
+                            year, day, month = (
+                                first_value, second_value, third_value
+                            )
+                        else:
+                            year, month, day = (
+                                first_value, second_value, third_value
+                            )
+                    elif '.' in timestamp_str_clean:
+                        day, month, year = (
+                            first_value, second_value, third_value
+                        )
+                    elif first_value > 12 and second_value <= 12:
+                        day, month, year = (
+                            first_value, second_value, third_value
+                        )
+                    elif second_value > 12 and first_value <= 12:
+                        month, day, year = (
+                            first_value, second_value, third_value
+                        )
+                    elif source_date_order == 'DMY':
+                        day, month, year = (
+                            first_value, second_value, third_value
+                        )
                     else:
-                        is_time_only = False
-                        first_value = int(groups[0])
-                        second_value = int(groups[1])
-                        third_value = int(groups[2])
-                        first_token = re.match(r'\s*(\d+)', timestamp_str_clean)
-                        year_first = bool(
-                            first_token and len(first_token.group(1)) == 4
+                        month, day, year = (
+                            first_value, second_value, third_value
                         )
 
-                        if year_first:
-                            if source_date_order == 'YDM':
-                                year, day, month = (
-                                    first_value, second_value, third_value
-                                )
-                            else:
-                                year, month, day = (
-                                    first_value, second_value, third_value
-                                )
-                        elif '.' in timestamp_str_clean:
-                            day, month, year = (
-                                first_value, second_value, third_value
-                            )
-                        elif first_value > 12 and second_value <= 12:
-                            day, month, year = (
-                                first_value, second_value, third_value
-                            )
-                        elif second_value > 12 and first_value <= 12:
-                            month, day, year = (
-                                first_value, second_value, third_value
-                            )
-                        elif source_date_order == 'DMY':
-                            day, month, year = (
-                                first_value, second_value, third_value
-                            )
-                        else:
-                            month, day, year = (
-                                first_value, second_value, third_value
-                            )
-                        
-                        # Handle 2-digit years (convert to 4-digit)
-                        if year < 100:
-                            # Assume 00-30 is 2000-2030, 31-99 is 1931-1999
-                            year = 2000 + year if year <= 30 else 1900 + year
-                        
-                        # Handle time if present
-                        hour = int(groups[3]) if len(groups) > 3 else 0
-                        minute = int(groups[4]) if len(groups) > 4 else 0
-                        second = int(groups[5]) if len(groups) > 5 else 0
-                        
-                        # Handle AM/PM (check if there's an AM/PM marker in the original string)
-                        if meridiem:
-                            if meridiem == 'pm' and hour != 12:
-                                hour += 12
-                            elif meridiem == 'am' and hour == 12:
-                                hour = 0
-                        
-                        # Create datetime object
-                        dt = datetime(year, month, day, hour, minute, second)
-                    
-                    # Format for KML (ISO 8601)
-                    # Create display label - show only time for time-only entries
-                    if is_time_only:
-                        # For time-only entries, show just the time in a clean format
-                        if meridiem:
-                            # Keep AM/PM format if it was in the original
-                            display_label = dt.strftime('%I:%M:%S %p').lstrip('0')
-                        else:
-                            # Use 24-hour format
-                            display_label = dt.strftime('%H:%M:%S')
-                    else:
-                        # For full timestamps, show date and time
-                        display_label = dt.strftime('%Y-%m-%d %H:%M:%S')
+                    # Handle 2-digit years (convert to 4-digit)
+                    if year < 100:
+                        # Assume 00-30 is 2000-2030, 31-99 is 1931-1999
+                        year = 2000 + year if year <= 30 else 1900 + year
+
+                    # Handle time if present
+                    hour = int(groups[3]) if len(groups) > 3 else 0
+                    minute = int(groups[4]) if len(groups) > 4 else 0
+                    second = int(groups[5]) if len(groups) > 5 else 0
+
+                    # Handle AM/PM (check if there's an AM/PM marker in the original string)
+                    if meridiem:
+                        if meridiem == 'pm' and hour != 12:
+                            hour += 12
+                        elif meridiem == 'am' and hour == 12:
+                            hour = 0
+
+                    # Create datetime object
+                    dt = datetime(year, month, day, hour, minute, second)
+                    display_label = dt.strftime('%Y-%m-%d %H:%M:%S')
                     
                     return self.create_timestamp_details(
                         dt, display_label, effective_offset_minutes,

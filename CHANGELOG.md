@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+## [2.0.4] - 2026-12-11
+
+### Changed
+- A time without a date is no longer assigned the computer's current date. Its location is kept without a date/time, excluded from the timeline, and counted with the existing unresolved date/time warnings.
+
 ## [2.0.3] - 2026-12-10
 
 ### Changed
